@@ -113,7 +113,7 @@ public class UserService {
 
         String email = request.email().trim();
         userRepository.findByEmail(email)
-                .filter(exist-> exist.getId().equals(id))
+                .filter(exist-> !exist.getId().equals(id))
                 .ifPresent(exist -> {
                     throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already exists");
                 });
