@@ -5,6 +5,8 @@ import com.tripsync.invitation.dto.InviteMemberRequest;
 import com.tripsync.invitation.entity.InvitationStatus;
 import com.tripsync.invitation.entity.TripInvitation;
 import com.tripsync.invitation.repository.TripInvitationRepository;
+import com.tripsync.notification.entity.NotificationType;
+import com.tripsync.notification.service.TripNotificationService;
 import com.tripsync.trip.entity.Trip;
 import com.tripsync.trip.entity.TripMember;
 import com.tripsync.trip.entity.TripMemberRole;
@@ -36,6 +38,7 @@ public class TripInvitationService {
     private final UserRepository userRepository;
     private final InvitationEmailService emailService;
     private final TripMemberRepository tripMemberRepository;
+    private final TripNotificationService notificationService;
 
     @Value("${app.invitation.expiration-hours}")
     private int expirationHours;
@@ -81,6 +84,15 @@ public class TripInvitationService {
         invitation.setTokenHash(hashToken(rawToken));
         TripInvitation savedInvitation = tripInvitationRepository.save(invitation);
         emailService.sendInvitation(inviteeEmail,trip.getTitle(),rawToken);
+        if(existingUser!=null){
+            notificationService.createNotification(
+                    existingUser,
+                    trip,
+                    NotificationType.INVITATION_RECEIVED,
+                    "New trip invitation",
+                    "You have been invited to join the trip: "+ trip.getTitle()
+                    );
+        }
         return toInvitationResponse(savedInvitation);
 
     }
@@ -89,6 +101,7 @@ public class TripInvitationService {
     public InvitationResponse acceptInvitation(Long tripId, String token, String authenticatedEmail) {
         User user = getUser(authenticatedEmail);
         TripInvitation invitation = getInvitationByToken(tripId, token, user);
+        Trip trip = invitation.getTrip();
         if (invitation.getStatus() == InvitationStatus.ACCEPTED) {
             return toInvitationResponse(invitation);
         }
@@ -104,6 +117,13 @@ public class TripInvitationService {
         }
 
         invitation.setStatus(InvitationStatus.ACCEPTED);
+        notificationService.createNotification(
+               trip.getOwner(),
+               trip,
+               NotificationType.INVITATION_ACCEPTED,
+               "Invitation Accepted",
+               user.getFullName()+" accepted the invitation for trip: "+ trip.getTitle()
+        );
         return toInvitationResponse(tripInvitationRepository.save(invitation));
     }
 
@@ -113,7 +133,16 @@ public class TripInvitationService {
         TripInvitation invitation = getInvitationByToken(tripId, token, user);
         validatePendingInvitation(invitation);
         invitation.setStatus(InvitationStatus.REJECTED);
-        return toInvitationResponse(tripInvitationRepository.save(invitation));
+        TripInvitation savedInvitation = tripInvitationRepository.save(invitation);
+        Trip trip = invitation.getTrip();
+        notificationService.createNotification(
+                trip.getOwner(),
+                trip,
+                NotificationType.INVITATION_REJECTED,
+                "Invitation rejected.",
+                user.getFullName()+ " declined the invitation for trip: "+trip.getTitle()
+        );
+        return toInvitationResponse(savedInvitation);
     }
 
     private User getUser(String email){
