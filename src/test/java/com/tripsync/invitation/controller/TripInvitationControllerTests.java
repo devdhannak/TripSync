@@ -5,6 +5,7 @@ import com.tripsync.invitation.entity.TripInvitation;
 import com.tripsync.invitation.repository.TripInvitationRepository;
 import com.tripsync.invitation.service.InvitationEmailService;
 import com.tripsync.invitation.service.TripInvitationService;
+import com.tripsync.notification.service.TripNotificationService;
 import com.tripsync.trip.entity.Trip;
 import com.tripsync.trip.entity.TripMember;
 import com.tripsync.trip.entity.TripMemberRole;
@@ -48,6 +49,7 @@ class TripInvitationControllerTests {
     @Mock private UserRepository userRepository;
     @Mock private InvitationEmailService emailService;
     @Mock private TripMemberRepository memberRepository;
+    @Mock private TripNotificationService notificationService;
 
     private MockMvc mvc;
     private Trip trip;
@@ -63,7 +65,7 @@ class TripInvitationControllerTests {
         trip.setOwner(owner);
 
         TripInvitationService service = new TripInvitationService(invitationRepository, tripRepository,
-                userRepository, emailService, memberRepository);
+                userRepository, emailService, memberRepository, notificationService);
         ReflectionTestUtils.setField(service, "expirationHours", 48);
         mvc = MockMvcBuilders.standaloneSetup(new TripInvitationController(service)).build();
     }
