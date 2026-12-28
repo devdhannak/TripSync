@@ -21,25 +21,24 @@ public class AdminBootstrapService {
     @Transactional
     public void createInitialAdmin(String email, String password, String fullName) {
 
-        if(email == null || email.isBlank()){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Admin email is required");
+        if (email == null || email.isBlank()) {
+            throw new IllegalStateException("Admin email is required");
         }
-
-        if(password == null || password.isBlank()){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Admin password is required");
+        if (password == null || password.isBlank()) {
+            throw new IllegalStateException("Admin password is required");
         }
-
-        if(fullName == null || fullName.isBlank()){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Admin full name is required");
+        if (fullName == null || fullName.isBlank()) {
+            throw new IllegalStateException("Admin full name is required");
         }
 
         String normalizedEmail = email.trim().toLowerCase();
         var existingUser = userRepository.findByEmail(normalizedEmail);
 
-        if(existingUser.isPresent()){
-            if(existingUser.get().getRole() != Role.ADMIN){
-                throw  new IllegalStateException("Email already belongs to a non-admin account, No changes were made.");
+        if (existingUser.isPresent()) {
+            if (existingUser.get().getRole() != Role.ADMIN) {
+                throw new IllegalStateException("Email already belongs to a non-admin account. No changes were made.");
             }
+            return; // admin already exists, nothing to do
         }
 
         User admin = new User();
@@ -50,7 +49,6 @@ public class AdminBootstrapService {
         admin.setStatus(AccountStatus.ACTIVE);
 
         userRepository.save(admin);
-
     }
 
 }
